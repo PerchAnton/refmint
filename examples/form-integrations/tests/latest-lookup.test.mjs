@@ -33,3 +33,30 @@ test('only the newest request may publish, including network failures', async ()
   await first;
   assert.deepEqual(seen, [null, null, { ok: true, canonical: 'second' }]);
 });
+
+test('a late error cannot replace a newer success for the same text after edits', async () => {
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  const requests = [first, second];
+  const seen = [];
+  const lookup = latestLookup(value => seen.push(value), () => requests.shift().promise);
+
+  let field = 'A';
+  function edit(value) {
+    field = value;
+    lookup.invalidate();
+  }
+  const older = lookup.submit(field);
+  edit('B');
+  edit('A');
+  const newer = lookup.submit(field);
+
+  const result = { ok: true, canonical: 'A' };
+  second.resolve(result);
+  await newer;
+  assert.deepEqual(seen, [null, null, null, null, result]);
+
+  first.reject(new Error('offline'));
+  await older;
+  assert.deepEqual(seen, [null, null, null, null, result]);
+});
