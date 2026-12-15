@@ -16,11 +16,35 @@ for (const [name, type] of [['index.html', 'text/html; charset=utf-8'], ['style.
   files.set('/workflows/' + (name === 'index.html' ? '' : name), [`../examples/workflows/${name}`, type]);
 }
 
+for (const [name, type] of [
+  ['index.html', 'text/html'], ['app.mjs', 'text/javascript'], ['model.mjs', 'text/javascript'],
+  ['style.css', 'text/css'], ['pay.svg', 'image/svg+xml'],
+  ['invoice.pdf', 'application/pdf'], ['invoice-with-reference.pdf', 'application/pdf']
+]) {
+  files.set('/invoice/' + (name === 'index.html' ? '' : name), ['../examples/invoice-lookup/' + name, type]);
+}
+
 export function createDemoServer() {
   return createServer(async (req, res) => {
     let pathname;
     try { pathname = new URL(req.url, 'http://localhost').pathname; }
     catch { res.writeHead(400).end('Bad request.'); return; }
+    if (pathname === '/invoice/lookup' && req.method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store');
+      try {
+        const { lookup } = await import('../examples/invoice-lookup/desk.mjs');
+        let code = '';
+        req.setEncoding('utf8');
+        for await (const chunk of req) {
+          if (code.length + chunk.length > 128) return res.writeHead(413).end();
+          code += chunk;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(lookup(code, 'north')));
+      } catch {
+        res.writeHead(500).end('Lookup unavailable.');
+      }
+      return;
+    }
     // Local, installed dev dependency; no CDN, eval or runtime package dependency.
     if (pathname === '/vendor/bech32.mjs' && req.method === 'GET') {
       try {
