@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "test": "playwright test",
-    "test:contracts": "node --test tests/contracts.test.mjs",
+    "test:contracts": "node --test tests/*.test.mjs",
     "build": "vite build && cd superforms && vite build",
     "dev:superforms": "cd superforms && vite --host 127.0.0.1 --port 5188"
   },

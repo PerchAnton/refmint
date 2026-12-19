@@ -1,29 +1,49 @@
 import Jedison from "jedison";
 import { orderReferenceConstraint } from "./constraint.mjs";
-import { submitReference } from "../shared/reference.mjs";
-const app = document.querySelector("#app");
-app.innerHTML =
-  '<form novalidate><div id="field" class="reference-field"></div><button>Submit reference</button></form><output data-testid="result"></output>';
-const editor = new Jedison.Create({
-  container: document.querySelector("#field"),
-  theme: new Jedison.Theme(),
-  data: "",
-  showErrors: "always",
-  schema: { type: "string", title: "Order reference", "order-reference": true },
-  constraints: { "order-reference": orderReferenceConstraint },
-});
-app.querySelector("form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (editor.getErrors().length) return;
-  const result = await submitReference(editor.getValue());
-  app.querySelector("output").textContent = result.ok
-    ? result.canonical
-    : result.error;
-});
-editor.on("change", () => {
-  app.querySelector("output").textContent = "";
-});
+import { latestLookup } from "../shared/latest-lookup.mjs";
 
-app.addEventListener("input", () => {
-  app.querySelector("output").textContent = "";
-});
+// Tie the editor and its pending request to this form's DOM lifetime.
+class OrderReference extends HTMLElement {
+  connectedCallback() {
+    const form = this.closest("form");
+    this.innerHTML = `
+      <div class="reference-field"></div>
+      <button>Submit reference</button>
+      <output data-testid="result"></output>`;
+    const output = this.querySelector("output");
+    const lookup = latestLookup((result) => {
+      output.textContent = result?.ok ? result.canonical : (result?.error ?? "");
+    });
+    const editor = new Jedison.Create({
+      container: this.querySelector(".reference-field"),
+      theme: new Jedison.Theme(),
+      data: "",
+      showErrors: "always",
+      schema: { type: "string", title: "Order reference", "order-reference": true },
+      constraints: { "order-reference": orderReferenceConstraint },
+    });
+    const submit = (event) => {
+      event.preventDefault();
+      if (!editor.getErrors().length) lookup.submit(editor.getValue());
+    };
+    form.addEventListener("submit", submit);
+    this.addEventListener("input", lookup.invalidate);
+    editor.on("change", lookup.invalidate);
+    this.cleanup = () => {
+      lookup.dispose();
+      form.removeEventListener("submit", submit);
+      this.removeEventListener("input", lookup.invalidate);
+      editor.off("change", lookup.invalidate);
+      editor.destroy();
+    };
+  }
+
+  disconnectedCallback() {
+    this.cleanup();
+    this.cleanup = null;
+  }
+}
+
+customElements.define("order-reference", OrderReference);
+document.querySelector("#app").innerHTML =
+  "<form novalidate><order-reference></order-reference></form>";
