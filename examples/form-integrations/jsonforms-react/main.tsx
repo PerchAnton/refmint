@@ -2,19 +2,21 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { JsonForms } from "@jsonforms/react";
 import { vanillaRenderers, vanillaCells } from "@jsonforms/vanilla-renderers";
-import { jsonSchema, uiSchema, submitReference } from "../shared/reference.mjs";
+import { jsonSchema, uiSchema } from "../shared/reference.mjs";
+import { Result, useLookup } from "../shared/react-lookup";
 import { referenceAjv } from "../shared/ajv.mjs";
 const ajv = referenceAjv();
 function App() {
   const [data, setData] = useState({ reference: "" });
   const [errors, setErrors] = useState([]);
-  const [result, setResult] = useState(null);
+  const lookup = useLookup();
   return (
     <form
       noValidate
-      onSubmit={async (e) => {
+      onInput={lookup.invalidate}
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!errors.length) setResult(await submitReference(data.reference));
+        if (!errors.length) lookup.submit(data.reference);
       }}
     >
       <div className="reference-field">
@@ -28,15 +30,13 @@ function App() {
           onChange={(event) => {
             setData(event.data);
             setErrors(event.errors ?? []);
-            setResult(null);
+            lookup.invalidate();
           }}
           validationMode="ValidateAndShow"
         />
       </div>
       <button type="submit">Submit reference</button>
-      <output data-testid="result">
-        {result?.ok ? result.canonical : result?.error}
-      </output>
+      <Result value={lookup.result} />
     </form>
   );
 }

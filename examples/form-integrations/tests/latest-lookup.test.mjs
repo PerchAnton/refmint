@@ -60,3 +60,23 @@ test('a late error cannot replace a newer success for the same text after edits'
   await older;
   assert.deepEqual(seen, [null, null, null, null, result]);
 });
+
+test('independent forms keep their own newest response when successes arrive out of order', async () => {
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  const other = Promise.withResolvers();
+  const seen = [];
+  const separate = [];
+  const lookup = latestLookup(value => seen.push(value), key => key === 'A' ? first.promise : second.promise);
+  const sibling = latestLookup(value => separate.push(value), () => other.promise);
+  const old = lookup.submit('A');
+  const pending = sibling.submit('A');
+  const current = lookup.submit('B');
+  second.resolve({ ok: true, canonical: 'B' });
+  await current;
+  first.resolve({ ok: true, canonical: 'A' });
+  other.resolve({ ok: true, canonical: 'A' });
+  await Promise.all([old, pending]);
+  assert.deepEqual(seen, [null, null, { ok: true, canonical: 'B' }]);
+  assert.deepEqual(separate, [null, { ok: true, canonical: 'A' }]);
+});

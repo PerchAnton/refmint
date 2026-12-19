@@ -62,7 +62,7 @@ turned off. The other examples need JavaScript to render their forms.
 | Formily | [main.tsx](formily/main.tsx), 2.3.7 | Field validator and feedback messages | Raw input stays available when the field's checksum feedback blocks submit. |
 | PrimeVue | [App.vue](primevue/App.vue), 4.5.5 | Forms' Zod resolver | The MIT-licensed v4 example uses the form's own valid-submit result. No v5 license is required. |
 
-The seven additional recipes use [latest-lookup.mjs](shared/latest-lookup.mjs).
+The seven additional recipes share [latest-lookup.mjs](shared/latest-lookup.mjs) with the eight client-side examples above.
 Editing or resetting increments a local request revision and clears the displayed
 result. Only the latest request can publish success or failure. This protects the
 example UI from an old response; it is separate from server authorization and
@@ -113,8 +113,15 @@ close manually started servers on these ports first.
 
 The browser suite uses one worker and **zero retries**. It checks all seventeen routes:
 invalid input, correction, namespace rejection, clearing stale results and real
-clipboard paste. It also checks six Reset controls, seven delayed-response cases, both native POST flows
+clipboard paste. It also checks six Reset controls, seven [additional delayed-response cases](tests/browser/new-forms.spec.mjs), both native POST flows
 without JavaScript, and direct API requests that bypass client validation.
+[Delayed-response tests](tests/browser/lookup.spec.mjs) hold a lookup while the
+user edits the code in Jedison, AutoForm, Formly, Formwerk, JSON Forms (Angular,
+React and Vue) and Vueform. Each form owns a [lookup](shared/latest-lookup.mjs)
+that clears the result on input and ignores older responses, even when the
+original text is restored. This only controls display. The server still handles
+the request and checks access.
+
 Contract tests cover invalid types, shape-vs-checksum behavior, shared Ajv/Zod
 fixtures and separate not-found/authorization results.
 
