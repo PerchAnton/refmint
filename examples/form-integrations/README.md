@@ -100,6 +100,13 @@ The browser suite uses one worker and **zero retries**. It checks all ten routes
 invalid input, correction, namespace rejection, clearing stale results and real
 clipboard paste. It also checks the two Reset controls, both native POST flows
 without JavaScript, and direct API requests that bypass client validation.
+[Delayed-response tests](tests/browser/lookup.spec.mjs) hold a lookup while the
+user edits the code in Jedison, AutoForm, Formly, Formwerk, JSON Forms (Angular,
+React and Vue) and Vueform. Each form owns a [lookup](shared/latest-lookup.mjs)
+that clears the result on input and ignores older responses, even when the
+original text is restored. This only controls display. The server still handles
+the request and checks access.
+
 Contract tests cover invalid types, shape-vs-checksum behavior, shared Ajv/Zod
 fixtures and separate not-found/authorization results.
 

@@ -1,8 +1,14 @@
 <script setup>
-import { ref } from "vue";
+import { onUnmounted, ref } from "vue";
 import { Validator } from "@vueform/vueform";
-import { referenceError, submitReference } from "../shared/reference.mjs";
+import { referenceError } from "../shared/reference.mjs";
+import { latestLookup } from "../shared/latest-lookup.mjs";
 const result = ref(null);
+const lookup = latestLookup((value) => {
+  result.value = value;
+});
+onUnmounted(lookup.dispose);
+
 class ReferenceRule extends Validator {
   get msg() {
     return referenceError(this.element$.value) || "Check the reference.";
@@ -11,12 +17,12 @@ class ReferenceRule extends Validator {
     return !referenceError(value);
   }
 }
-async function send(_formData, form$) {
-  result.value = await submitReference(form$.data.reference);
+function send(_formData, form$) {
+  return lookup.submit(form$.data.reference);
 }
 </script>
 <template>
-  <div @input="result = null">
+  <div @input="lookup.invalidate()">
     <Vueform :endpoint="send" validate-on="submit">
       <TextElement
         name="reference"

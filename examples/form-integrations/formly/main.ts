@@ -9,7 +9,8 @@ import {
 import { bootstrapApplication } from "@angular/platform-browser";
 import { ReactiveFormsModule, FormGroup } from "@angular/forms";
 import { FormlyModule, FieldType, FormlyFieldConfig } from "@ngx-formly/core";
-import { referenceError, submitReference } from "../shared/reference.mjs";
+import { referenceError } from "../shared/reference.mjs";
+import { latestLookup } from "../shared/latest-lookup.mjs";
 class ReferenceType extends FieldType {}
 Component({
   selector: "reference-field",
@@ -21,6 +22,12 @@ class App {
   form = new FormGroup({});
   model = { reference: "" };
   result = signal<any>(null);
+  lookup = latestLookup((value) => this.result.set(value));
+
+  ngOnDestroy() {
+    this.lookup.dispose();
+  }
+
   fields: FormlyFieldConfig[] = [
     {
       key: "reference",
@@ -35,17 +42,16 @@ class App {
       },
     },
   ];
-  async submit() {
+  submit() {
     this.form.markAllAsTouched();
-    if (this.form.valid)
-      this.result.set(await submitReference(this.model.reference));
+    if (this.form.valid) this.lookup.submit(this.model.reference);
   }
 }
 Component({
   selector: "form-example",
   standalone: true,
   imports: [ReactiveFormsModule, FormlyModule],
-  template: `<form (input)="result.set(null)" [formGroup]="form" (ngSubmit)="submit()" novalidate><div class="reference-field"><formly-form [form]="form" [model]="model" [fields]="fields"/></div><button>Submit reference</button></form><output data-testid="result">{{result()?.ok ? result().canonical : result()?.error}}</output>`,
+  template: `<form (input)="lookup.invalidate()" [formGroup]="form" (ngSubmit)="submit()" novalidate><div class="reference-field"><formly-form [form]="form" [model]="model" [fields]="fields"/></div><button>Submit reference</button></form><output data-testid="result">{{result()?.ok ? result().canonical : result()?.error}}</output>`,
 })(App);
 document.getElementById("app").innerHTML = "<form-example></form-example>";
 bootstrapApplication(App, {

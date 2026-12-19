@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { AutoForm } from "@autoform/react/react-hook-form";
 import { ZodProvider } from "@autoform/zod";
 import { useController } from "react-hook-form";
-import { schema, submitReference } from "../shared/reference.mjs";
+import { schema } from "../shared/reference.mjs";
+import { Result, useLookup } from "../shared/react-lookup";
 function ReferenceField({ id, inputProps, error }) {
   const { field } = useController({ name: id });
   return (
@@ -34,11 +35,11 @@ const uiComponents = {
 };
 const provider = new ZodProvider(schema);
 function App() {
-  const [result, setResult] = useState(null);
+  const lookup = useLookup();
   const [epoch, setEpoch] = useState(0);
   return (
     <>
-      <div onInput={() => setResult(null)}>
+      <div onInput={lookup.invalidate}>
         <AutoForm
           key={epoch}
           schema={provider}
@@ -46,22 +47,18 @@ function App() {
           formComponents={{ string: ReferenceField }}
           defaultValues={{ reference: "" }}
           withSubmit
-          onSubmit={async (values) =>
-            setResult(await submitReference(values.reference))
-          }
+          onSubmit={(values) => lookup.submit(values.reference)}
         />
       </div>
       <button
         onClick={() => {
           setEpoch(epoch + 1);
-          setResult(null);
+          lookup.invalidate();
         }}
       >
         Reset
       </button>
-      <output data-testid="result">
-        {result?.ok ? result.canonical : result?.error}
-      </output>
+      <Result value={lookup.result} />
     </>
   );
 }

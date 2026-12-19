@@ -35,7 +35,16 @@ async function holdLookup(page, submit) {
   };
 }
 
-for (const name of ["jedison"]) {
+for (const name of [
+  "jedison",
+  "autoform",
+  "formly",
+  "formwerk",
+  "jsonforms-angular",
+  "jsonforms-react",
+  "jsonforms-vue",
+  "vueform",
+]) {
   for (const error of [false, true]) {
     test(`${name}: editing invalidates a delayed ${error ? "error" : "success"}`, async ({ page }) => {
       const { field, submit, edit, result } = await openForm(page, name);

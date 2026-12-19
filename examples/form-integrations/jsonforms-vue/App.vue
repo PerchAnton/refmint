@@ -1,26 +1,31 @@
 <script setup>
-import { ref } from "vue";
+import { onUnmounted, ref } from "vue";
 import { JsonForms } from "@jsonforms/vue";
 import { vanillaRenderers } from "@jsonforms/vue-vanilla";
-import { jsonSchema, uiSchema, submitReference } from "../shared/reference.mjs";
+import { jsonSchema, uiSchema } from "../shared/reference.mjs";
+import { latestLookup } from "../shared/latest-lookup.mjs";
 import { referenceAjv } from "../shared/ajv.mjs";
 const ajv = referenceAjv();
 const renderers = Object.freeze(vanillaRenderers);
 const data = ref({ reference: "" });
 const errors = ref([]);
 const result = ref(null);
+const lookup = latestLookup((value) => {
+  result.value = value;
+});
+onUnmounted(lookup.dispose);
+
 function changed(event) {
   data.value = event.data;
   errors.value = event.errors ?? [];
-  result.value = null;
+  lookup.invalidate();
 }
-async function submit() {
-  if (!errors.value.length)
-    result.value = await submitReference(data.value.reference);
+function submit() {
+  if (!errors.value.length) return lookup.submit(data.value.reference);
 }
 </script>
 <template>
-  <form @submit.prevent="submit" @input="result = null" novalidate>
+  <form @submit.prevent="submit" @input="lookup.invalidate()" novalidate>
     <div class="reference-field">
       <JsonForms
         :schema="jsonSchema"

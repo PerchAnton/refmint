@@ -5,7 +5,8 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { ReactiveFormsModule } from "@angular/forms";
 import { JsonFormsModule, JsonFormsControl } from "@jsonforms/angular";
 import { rankWith, isStringControl } from "@jsonforms/core";
-import { jsonSchema, uiSchema, submitReference } from "../shared/reference.mjs";
+import { jsonSchema, uiSchema } from "../shared/reference.mjs";
+import { latestLookup } from "../shared/latest-lookup.mjs";
 import { referenceAjv } from "../shared/ajv.mjs";
 class ReferenceControl extends JsonFormsControl {
   getEventValue = (event: Event) => (event.target as HTMLInputElement).value;
@@ -23,20 +24,25 @@ class App {
   ajv = referenceAjv();
   errors: any[] = [];
   result = signal<any>(null);
+  lookup = latestLookup((value) => this.result.set(value));
+
+  ngOnDestroy() {
+    this.lookup.dispose();
+  }
+
   renderers = [
     { tester: rankWith(3, isStringControl), renderer: ReferenceControl },
   ];
-  async submit(event: Event) {
+  submit(event: Event) {
     event.preventDefault();
-    if (!this.errors.length)
-      this.result.set(await submitReference(this.data.reference));
+    if (!this.errors.length) this.lookup.submit(this.data.reference);
   }
 }
 Component({
   selector: "json-example",
   standalone: true,
   imports: [JsonFormsModule],
-  template: `<form (submit)="submit($event)" novalidate><jsonforms [schema]="schema" [uischema]="uischema" [data]="data" [renderers]="renderers" [ajv]="ajv" (dataChange)="data=$event; result.set(null)" (errors)="errors=$event"/><button>Submit reference</button></form><output data-testid="result">{{result()?.ok ? result().canonical : result()?.error}}</output>`,
+  template: `<form (input)="lookup.invalidate()" (submit)="submit($event)" novalidate><jsonforms [schema]="schema" [uischema]="uischema" [data]="data" [renderers]="renderers" [ajv]="ajv" (dataChange)="data=$event; lookup.invalidate()" (errors)="errors=$event"/><button>Submit reference</button></form><output data-testid="result">{{result()?.ok ? result().canonical : result()?.error}}</output>`,
 })(App);
 document.getElementById("app").innerHTML = "<json-example></json-example>";
 bootstrapApplication(App, { providers: [provideZoneChangeDetection()] });
