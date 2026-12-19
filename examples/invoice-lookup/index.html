@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Invoice lookup · RefMint</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header><strong>RefMint</strong><span>Sample data</span></header>
+    <h1>Invoice lookup</h1>
+    <div class="columns">
+      <section aria-label="Client invoice">
+        <label class="option"><input id="enabled" type="checkbox" autocomplete="off"> Include a reference for questions</label>
+        <article>
+          <div class="row">
+            <div><small>Invoice</small><strong id="number"></strong></div>
+            <div><small>Amount due</small><strong id="amount"></strong></div>
+          </div>
+          <div class="payment">
+            <a id="pay"><img src="pay.svg" width="56" height="56" alt="">Pay invoice</a>
+            <a id="pdf" href="invoice.pdf">Open PDF</a>
+          </div>
+          <div id="panel" hidden>
+            <strong>Reference for questions</strong>
+            <div class="row"><code id="code"></code><button type="button" id="copy">Copy</button></div>
+            <span id="copied" role="status"></span>
+          </div>
+          <a id="contact">billing@example.org</a>
+        </article>
+      </section>
+      <form id="search">
+        <small>Support desk</small>
+        <h2>Find an invoice</h2>
+        <label for="reference">Reference for questions</label>
+        <textarea id="reference" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off"
+          aria-describedby="help result" placeholder="Paste or type a code"></textarea>
+        <p id="help">Copy from chat or type from a screenshot. Hyphens are optional. Use one letter case throughout.</p>
+        <button id="submit">Search invoices</button>
+        <output id="result" aria-live="polite"></output>
+        <p>Only invoices in your workspace can appear here. A reference never grants access.</p>
+      </form>
+    </div>
+    <footer>Demo only. Payment links are examples. No money is collected.</footer>
+  </main>
+</body>
+</html>
