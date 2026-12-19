@@ -25,7 +25,7 @@ The npm archive matches the qualified GitHub archive byte for byte.
 [registry verification](docs/evidence/npm-1.0.0.json) cover the clean install, types
 and all nine alpha.3/beta.2/1.0 writer-reader pairs.
 
-**Try an optional invoice reference.** The [chat and screenshot example](examples/invoice-lookup/README.md)
+**Try an optional invoice reference.** The [chat and screenshot example](https://github.com/PerchAnton/refmint/blob/d731255a3b3fa1a999068864cf9381387bb93c35/examples/invoice-lookup/README.md)
 shows the same invoice with and without a reference, plus a local support lookup.
 
 **Try an invoice lookup.** The [sample PDF](https://github.com/PerchAnton/refmint/blob/v0.1.0-beta.2/examples/workflows/sample-invoice.pdf)
